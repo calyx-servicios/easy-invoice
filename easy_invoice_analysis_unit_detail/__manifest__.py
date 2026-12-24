@@ -10,7 +10,7 @@
     'author': "Calyx",
     'website': "http://www.calyxservicios.com.ar",
     'category': 'Easy Invoice',
-    'version': '11.0.1.0.0',
+    'version': '11.0.1.0.1',
     'depends' : [
         'easy_invoice',
         'easy_invoice_analysis',

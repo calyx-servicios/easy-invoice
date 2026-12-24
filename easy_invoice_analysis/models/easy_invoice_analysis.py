@@ -94,8 +94,12 @@ class AnalysisReportLine(models.Model):
     date_contable = fields.Date(string="Fecha Contable", readonly=True)
 
     def _select(self):
+        # The view must stay "simple" (no window functions, GROUP BY nor ORDER BY)
+        # so PostgreSQL can push the filters down to the indexed base tables.
+        # id: easy line id as is (keeps its primary key usable when reading by
+        # id); account invoice line id shifted to avoid collisions.
         query = """
-        SELECT row_number() OVER ()::integer AS id,
+        SELECT my_query.id,
     NULL::timestamp without time zone AS create_date,
     NULL::integer AS create_uid,
     NULL::timestamp without time zone AS write_date,
@@ -122,7 +126,7 @@ class AnalysisReportLine(models.Model):
     my_query.categ_id,
     my_query.date_contable
    FROM ( SELECT 
-            l.line_id as line_id,
+            l.id AS id,
             l.easy_id AS easy_id,
             l.invoice_id AS invoice_id,
             l.state AS state,
@@ -154,7 +158,7 @@ class AnalysisReportLine(models.Model):
                     e.company_id,
                     e.date_contable,
                     'easy'::text AS origin,
-                    l_1.id as line_id,
+                    l_1.id AS id,
                     l_1.product_id,
                     l_1.quantity,
                     l_1.price_subtotal AS amount,
@@ -183,7 +187,7 @@ class AnalysisReportLine(models.Model):
                     i.company_id,
                     i.date AS date_contable,
                     'invoice'::text AS origin,
-                    l_1.id as line_id,
+                    l_1.id + 1000000000 AS id,
                     l_1.product_id,
                     l_1.quantity,
                     l_1.price_subtotal AS amount,
@@ -203,32 +207,7 @@ class AnalysisReportLine(models.Model):
 					 on l_1.product_id = p.id
 					 inner join product_template t
 					 on p.product_tmpl_id = t.id
-                     ) l
-                    
-        
-          ORDER BY l.date_invoice) my_query
-          group by my_query.easy_id,
-    my_query.invoice_id,
-    my_query.state,
-    my_query.date,
-    my_query.partner_id,
-    my_query.user_id,
-    my_query.company_id,
-    my_query.origin,
-    my_query.product_id,
-    my_query.line_id,
-    my_query.quantity,
-    my_query.amount,
-    my_query.analytic_account_id,
-    my_query.name,
-    my_query.type,
-    my_query.description,
-    my_query.date_due,
-    my_query.uom_id,
-    my_query.journal_id,
-    my_query.price_unit,
-    my_query.categ_id,
-    my_query.date_contable
+                     ) l) my_query
         """
         return query
 
